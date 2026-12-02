@@ -4960,12 +4960,12 @@ topic/lookup?ctx=dblatest&id=GUID-7F12066A-2BA1-476C-809B-BB95A3F727CF>`__,
 the client and database server negotiate a key using Diffie-Hellman key
 exchange. There is protection against man-in-the-middle attacks.
 
-In this fork, Thin mode supports AES256 encryption with SHA256 checksumming
-over TCP for username and password connections. Pass
+In this fork, Thin mode supports AES256 encryption with SHA256, SHA384, or
+SHA512 checksumming over TCP for username and password connections. Pass
 ``nativeNetworkEncryption: "required"`` in the options for
-``oracledb.getConnection()`` or ``oracledb.createPool()``. Both algorithms must
-be negotiated for the connection to open. This option cannot be combined
-with network compression or TCPS.
+``oracledb.getConnection()`` or ``oracledb.createPool()``. The server must
+select AES256 and one of the supported checksum algorithms. This option cannot
+be combined with network compression or TCPS.
 
 Use the server configuration to require strong session keys where supported.
 Oracle AI Database Free 23.26.4 has been tested with
