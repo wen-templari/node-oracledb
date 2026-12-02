@@ -28,6 +28,33 @@ test('AES256 and SHA256 protect both directions and reset the checksum streams',
   assert.equal(protection.unprotect(Buffer.from(server3, 'hex')).toString(), 'after reset');
 });
 
+// Packet vectors generated with go-ora v3 b4ef646 for the larger digests.
+for (const [integrityHash, size, clients, servers] of [
+  ['sha384', 48, [
+    'cd5903b85af10a553680dac9fe4348fd7889914e3c1898b5aaa596ef11c6ba02750ab5907b814209c5acf0713585f7dd2f77a4e6b2715c6a6b54dc63ff3d66f90500',
+    '519a52271e168c3eeeca6a0b41b9348cc64509e76bb02a6592dd722479389434546de3f855214af47090745c05b9f26538a5105db6a9f13904ebbb9134ff250a0400',
+  ], [
+    'f1d698a0e7dde0d2312ebc74cf04e95588343985aa091389697c97bdb0616eecf65cad3255c0be19de5af46cd073ef2b3ed6302fd65ae737c6aacbe2b0d23d980500',
+    '8b67630d642323787633a586324234ad2029c151fe0202c78c5764db2feb5a2638094e5f73e120309cd49118f66ac900267a557cdc4c7e59f7b60371f5dfdee30400',
+  ]],
+  ['sha512', 64, [
+    'e94e0c6557995c26cb572c81e5de48a6004c4dea693fed8357c1d93048111dae302d51e30ae1d95ce99275934a118bdc8dd552df8d52a6f278571afc1a83e4c0fdad1d3954e715e24e365734f7cef62d0500',
+    '575d60c219c33c50b12a41ec26aa755fdebfcd0b341d58d74645f7717a98bce6a75e4d2a1944449a044111516c0fd9afb5de574dc073d20ac16758a2cd97c52ba18c21fa11bf17bba68bd22b0d29e1a40400',
+  ], [
+    '54c5ba27d6606585f9b2c4262ca57c90888b04d9a54f32d0dc43a6cd9cff2727ed97a757a80eb1a446e3077b3769bb36bc223c8b893cc3c72aa2df975aea8ca61e192591f6bbbbe888f75bb11c43819e0500',
+    '96edb0f49f8ee56a5737f472c22094c856da9dd4cf470d02d2fc75629b98fa650d68fe407250401f71fbcadf278dba62a08df451df5982c907a9d77d6f329f03c36f4a7d36a7b7cdef5d30cd69b0e5de0400',
+  ]],
+]) {
+  test(`AES256 and ${integrityHash} protect consecutive packets in both directions`, () => {
+    const protection = new NneProtection(sessionKey, iv, { integrityHash });
+    assert.equal(protection.maxOverhead, size + 17);
+    for (const [index, order] of ['first', 'second'].entries()) {
+      assert.equal(protection.protect(Buffer.from(`${order} client`)).toString('hex'), clients[index]);
+      assert.equal(protection.unprotect(Buffer.from(servers[index], 'hex')).toString(), `${order} server`);
+    }
+  });
+}
+
 test('rejects malformed, corrupted, and out-of-sequence protected DATA payloads', () => {
   const payload = Buffer.from(server1, 'hex');
   const corrupted = Buffer.from(payload);

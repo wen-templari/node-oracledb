@@ -11,6 +11,8 @@ The listener is bound to `127.0.0.1:11521/FREEPDB1`. The test-only user is `nne_
 
 The default server policy requires AES256 and SHA256 while allowing legacy NNE negotiation. Set `NNE_ORACLE_POLICY=strong` to also reject weak client negotiation, or `NNE_ORACLE_POLICY=plaintext` to reject both NNE services. Set `NNE_ORACLE_POLICY` on both the Compose and Node commands to start and test a nondefault policy. Set `NNE_ORACLE_PORT` on both commands to override the host port.
 
+Set `NNE_ORACLE_CHECKSUM=SHA384` or `NNE_ORACLE_CHECKSUM=SHA512` on both commands to test a server that accepts only that checksum.
+
 To test additional policies on a running fixture, update the server policy before opening new connections.
 
 ```sh

@@ -102,7 +102,7 @@ node-oracledb Thin and Thick modes. For more details see :ref:`modediff`.
       - Yes
       - Yes
     * - Oracle Database Native Network Encryption and Checksumming (see :ref:`nne`)
-      - Yes, with AES256 and SHA256 over TCP
+      - Yes, with AES256 and SHA256, SHA384, or SHA512 over TCP
       - Yes
     * - Connection pinging API (see :meth:`connection.ping()`)
       - Yes
@@ -561,8 +561,9 @@ Native Network Encryption and Checksumming
 ++++++++++++++++++++++++++++++++++++++++++
 
 In this fork, set ``nativeNetworkEncryption`` to ``"required"`` on a Thin
-connection or pool to require AES256 encryption and SHA256 checksumming
-over TCP. For the configuration and supported scope, see :ref:`nne`.
+connection or pool to require AES256 encryption and SHA256, SHA384, or
+SHA512 checksumming over TCP. For the configuration and supported scope,
+see :ref:`nne`.
 
 .. _pwverifier:
 

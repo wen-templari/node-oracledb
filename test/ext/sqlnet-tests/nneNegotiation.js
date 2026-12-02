@@ -32,9 +32,9 @@ function service(id, version, algorithm, fields = []) {
     field(5, uint32(version)), field(2, Buffer.from([algorithm])), ...fields]);
 }
 
-function serverPacket(encryption, encVersion = 0x17700000, intVersion = encVersion) {
+function serverPacket(encryption, encVersion = 0x17700000, intVersion = encVersion, integrity = 5) {
   const encryptionService = service(2, encVersion, encryption);
-  const integrityService = service(3, intVersion, 5, [
+  const integrityService = service(3, intVersion, integrity, [
     field(3, uint16(2048)), field(3, uint16(256)), field(1, group.getGenerator()),
     field(1, group.getPrime()), field(1, serverKey), field(1, legacyIV)
   ]);
@@ -57,11 +57,40 @@ test('NNE requests ANO on TCP and derives the same key as an independent peer', 
   const state = negotiation.finishKeyExchange();
   assert.equal(state.modernEncryption, true);
   assert.equal(state.modernIntegrity, false);
+  assert.equal(state.integrityHash, 'sha256');
   assert.deepEqual(state.iv, legacyIV);
   assert.equal(state.response.readUInt16BE(4), state.response.length);
   assert.equal(state.response.readUInt16BE(13), 3);
   const clientKey = state.response.subarray(25);
   assert.deepEqual(state.key, group.computeSecret(clientKey));
+});
+
+test('offers SHA256, SHA384, and SHA512 and carries the selected hash into the key exchange', () => {
+  const request = new ANO(attributes, true).sendPacket();
+  assert.deepEqual(request.subarray(-7), Buffer.concat([uint16(3), uint16(1), Buffer.from([5, 6, 4])]));
+
+  for (const [id, hash] of [[6, 'sha384'], [4, 'sha512']]) {
+    const negotiation = new ANO(attributes, true);
+    negotiation.processPacket(serverPacket(17, 0x13102000, 0x13102000, id));
+    assert.equal(negotiation.finishKeyExchange().integrityHash, hash);
+  }
+  assert.throws(() => new ANO(attributes, true).processPacket(serverPacket(17, undefined, undefined, 3)),
+    {code: 'NJS-532'});
+});
+
+test('reports the Oracle service error when the ANO header error flag is set', () => {
+  const serviceError = Buffer.concat([uint16(3), uint16(0), uint32(12650)]);
+  const response = Buffer.concat([Buffer.alloc(constants.NSPDADAT), uint32(0xdeadbeef),
+    uint16(13 + serviceError.length), uint32(0x13102000), uint16(1), Buffer.from([1]),
+    serviceError]);
+  assert.throws(() => new ANO(attributes, true).processPacket(response),
+    {code: 'NJS-533', message: /ORA-12650/});
+
+  const successfulResponse = serverPacket(17);
+  successfulResponse[constants.NSPDADAT + 12] = 1;
+  const negotiation = new ANO(attributes, true);
+  negotiation.processPacket(successfulResponse);
+  assert.equal(negotiation.finishKeyExchange().integrityHash, 'sha256');
 });
 
 test('required NNE rejects an unsupported algorithm, missing exchange, and malformed packet', () => {

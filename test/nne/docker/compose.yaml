@@ -11,6 +11,7 @@ services:
       APP_USER: nne_test
       APP_USER_PASSWORD: NneTest9876
       NNE_ORACLE_POLICY: ${NNE_ORACLE_POLICY:-required}
+      NNE_ORACLE_CHECKSUM: ${NNE_ORACLE_CHECKSUM:-SHA256}
     healthcheck:
       test: ["CMD", "healthcheck.sh"]
       interval: 5s

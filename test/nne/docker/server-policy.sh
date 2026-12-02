@@ -10,13 +10,21 @@ fi
 
 case "${NNE_ORACLE_POLICY}" in
   required|strong)
+    checksum=${NNE_ORACLE_CHECKSUM:-SHA256}
+    case "$checksum" in
+      SHA256|SHA384|SHA512) ;;
+      *)
+        echo "Invalid NNE_ORACLE_CHECKSUM: $checksum" >&2
+        exit 1
+        ;;
+    esac
     cat "${original}" > "${sqlnet}"
-    cat >> "${sqlnet}" <<'EOF'
+    cat >> "${sqlnet}" <<EOF
 
 SQLNET.ENCRYPTION_SERVER = REQUIRED
 SQLNET.ENCRYPTION_TYPES_SERVER = (AES256)
 SQLNET.CRYPTO_CHECKSUM_SERVER = REQUIRED
-SQLNET.CRYPTO_CHECKSUM_TYPES_SERVER = (SHA256)
+SQLNET.CRYPTO_CHECKSUM_TYPES_SERVER = ($checksum)
 EOF
     if [ "${NNE_ORACLE_POLICY}" = strong ]; then
       echo 'SQLNET.ALLOW_WEAK_CRYPTO_CLIENTS = FALSE' >> "${sqlnet}"

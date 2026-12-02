@@ -16,6 +16,7 @@ const credentials = {
 };
 const nne = { ...credentials, nativeNetworkEncryption: 'required' };
 const plaintextServer = process.env.NNE_ORACLE_POLICY === 'plaintext';
+const checksum = process.env.NNE_ORACLE_CHECKSUM || 'SHA256';
 const localEndpoint = /^127\.0\.0\.1:(\d+)\/(.+)$/.exec(credentials.connectString);
 
 async function verifyProtection(connection) {
@@ -25,7 +26,8 @@ async function verifyProtection(connection) {
   `);
   const banners = result.rows.map(([banner]) => banner).join('\n');
   assert.match(banners, /AES256 Encryption service adapter/i);
-  assert.match(banners, /SHA256 Crypto-checksumming service adapter/i);
+  assert.ok(banners.toLowerCase().includes(`${checksum.toLowerCase()} crypto-checksumming service adapter`),
+    `Expected ${checksum} in the session banners: ${banners}`);
 }
 
 test('rejects a required-NNE server without the NNE option', { skip: plaintextServer }, async () => {
